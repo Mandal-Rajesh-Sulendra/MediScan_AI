@@ -65,7 +65,30 @@ router.post('/analyze', upload.single('image'), async (req, res) => {
     const { simplifyPrescription } = require('../services/geminiService');
     const parsedData = await simplifyPrescription(cleanedText, language);
 
-    // 7. Return success
+    // 7. Drug Interaction Check (only if 2+ medicines found)
+    let drugInteractions = [];
+    const medicines = parsedData.medicines || [];
+
+    if (medicines.length >= 2) {
+      console.log(`💊 Checking drug interactions for ${medicines.length} medicines...`);
+      try {
+        const { checkDrugInteractions } = require('../services/interactionService');
+        const medicineNames = medicines
+          .map(m => m.name)
+          .filter(name => name && typeof name === 'string' && name.trim().length > 0);
+
+        if (medicineNames.length >= 2) {
+          const interactionResult = await checkDrugInteractions(medicineNames, language);
+          drugInteractions = interactionResult.warnings || [];
+          console.log(`💊 Found ${drugInteractions.length} interaction warning(s)`);
+        }
+      } catch (interactionErr) {
+        // Interaction check failure should NEVER block the main response
+        console.warn('⚠️ Interaction check failed (non-blocking):', interactionErr.message);
+      }
+    }
+
+    // 8. Return success
     console.log('🎉 Analysis complete — sending response to frontend');
     console.log(`${'─'.repeat(50)}\n`);
 
@@ -73,7 +96,8 @@ router.post('/analyze', upload.single('image'), async (req, res) => {
       rawText,
       simplifiedExplanation: parsedData.simplifiedExplanation || '',
       medicines: parsedData.medicines || [],
-      modelUsed: "meta-llama/llama-3.1-8b-instruct",
+      drugInteractions,
+      modelUsed: "google/gemini-2.5-flash",
       isFallback: parsedData.isFallback || false
     });
 

@@ -11,6 +11,12 @@ const MedicineSchema = new mongoose.Schema({
   interactionWarning: String,
 });
 
+const InteractionWarningSchema = new mongoose.Schema({
+  medicineCombination: String,
+  severity: String,
+  warning: String,
+});
+
 const PrescriptionSchema = new mongoose.Schema({
   user: {
     type: mongoose.Schema.Types.ObjectId,
@@ -27,6 +33,7 @@ const PrescriptionSchema = new mongoose.Schema({
     type: String,
   },
   medicines: [MedicineSchema],
+  drugInteractions: [InteractionWarningSchema],
   createdAt: {
     type: Date,
     default: Date.now,

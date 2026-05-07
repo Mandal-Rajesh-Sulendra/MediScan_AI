@@ -4,7 +4,7 @@ import Webcam from 'react-webcam';
 import {
   Upload, Camera, CheckCircle, AlertTriangle, Clock, Zap,
   Activity, Loader, RefreshCw, Download, Globe, Pill,
-  ShieldAlert, ArrowLeft
+  ShieldAlert, ArrowLeft, MapPin
 } from 'lucide-react';
 import axios from 'axios';
 import { ReminderButton } from '../components/MedicineReminder';
@@ -185,6 +185,32 @@ const UploadPrescription = () => {
 
   const clearAll = () => {
     setFile(null); setPreview(null); setResult(null); setError(null);
+  };
+
+  // ── Pharmacy Locator ────────────────────────────────────────────────────
+  const findNearbyPharmacies = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          window.open(
+            `https://www.google.com/maps/search/pharmacy/@${latitude},${longitude},15z`,
+            '_blank'
+          );
+        },
+        () => {
+          window.open(
+            `https://www.google.com/maps/search/pharmacy+near+me`,
+            '_blank'
+          );
+        }
+      );
+    } else {
+      window.open(
+        `https://www.google.com/maps/search/pharmacy+near+me`,
+        '_blank'
+      );
+    }
   };
 
   // ── UPLOAD VIEW ───────────────────────────────────────────────────────────
@@ -385,6 +411,96 @@ const UploadPrescription = () => {
             </div>
           )
         )}
+
+        {/* ── Drug Interaction Warnings (NEW) ─────────────────────────────── */}
+        {result.drugInteractions && result.drugInteractions.length > 0 && (
+          <div className="mt-8">
+            <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <ShieldAlert size={18} className="text-red-500" />
+              Drug Interaction Warnings
+              <span className="ml-1 bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded-full">
+                {result.drugInteractions.length}
+              </span>
+            </h3>
+
+            <div className="space-y-3">
+              {result.drugInteractions.map((item, i) => {
+                const severity = (item.severity || '').toLowerCase();
+                const severityConfig = {
+                  severe:   { bg: 'bg-red-50',    border: 'border-red-200',    badge: 'bg-red-500',    text: 'text-red-800',    icon: 'text-red-500' },
+                  moderate: { bg: 'bg-amber-50',  border: 'border-amber-200',  badge: 'bg-amber-500',  text: 'text-amber-800',  icon: 'text-amber-500' },
+                  mild:     { bg: 'bg-yellow-50', border: 'border-yellow-200', badge: 'bg-yellow-500', text: 'text-yellow-800', icon: 'text-yellow-500' },
+                };
+                const config = severityConfig[severity] || severityConfig.mild;
+
+                return (
+                  <div
+                    key={i}
+                    className={`${config.bg} ${config.border} border rounded-2xl p-5 flex items-start gap-4 transition-shadow hover:shadow-sm`}
+                  >
+                    <div className={`p-2 rounded-xl ${config.bg} flex-shrink-0`}>
+                      <AlertTriangle size={18} className={config.icon} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span className={`${config.text} font-bold text-sm`}>
+                          {item.medicineCombination}
+                        </span>
+                        <span className={`${config.badge} text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full`}>
+                          {item.severity}
+                        </span>
+                      </div>
+                      <p className={`${config.text} text-sm leading-relaxed opacity-90`}>
+                        {item.warning}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Medical disclaimer */}
+            <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-3">
+              <ShieldAlert size={16} className="text-slate-400 flex-shrink-0 mt-0.5" />
+              <p className="text-slate-500 text-xs leading-relaxed">
+                <strong>Disclaimer:</strong> AI-generated interaction warnings are informational only. 
+                They should not replace professional medical advice. Always consult a doctor or pharmacist 
+                before making changes to your medication.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ── Pharmacy Locator ─────────────────────────────────────────────── */}
+        {result.medicines && result.medicines.length > 0 && (
+          <div className="mt-8">
+            <div className="bg-white border border-slate-100 rounded-3xl p-8 shadow-sm">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                  <div className="bg-teal-100 p-4 rounded-2xl text-teal-600">
+                    <MapPin size={28} />
+                  </div>
+                  <div>
+                    <h4 className="text-xl font-bold text-slate-900">
+                      Find Nearby Pharmacies
+                    </h4>
+                    <p className="text-slate-500 text-sm">
+                      Locate the nearest medical stores to get your medicines.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={findNearbyPharmacies}
+                  className="w-full md:w-auto flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white font-bold py-4 px-8 rounded-2xl shadow-lg transition-all active:scale-95"
+                >
+                  <MapPin size={20} />
+                  Open Pharmacy Locator
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );

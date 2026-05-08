@@ -65,8 +65,8 @@ async function findAvailablePort(startPort) {
       console.log('╠══════════════════════════════════════╣');
       console.log(`║  🚀 Port: ${PORT}${' '.repeat(27 - String(PORT).length)}║`);
       console.log('║  ✅ CORS enabled                      ║');
-      console.log('║  ✅ OCR ready (Tesseract.js)           ║');
-      console.log(`║  ✅ Gemini API key: ${process.env.GEMINI_API_KEY ? 'Found ✓' : 'MISSING ✗'}             ║`);
+      console.log('║  ✅ OCR ready (OCR.space API)          ║');
+      console.log(`║  ✅ OpenRouter key: ${process.env.OPENROUTER_API_KEY ? 'Found ✓' : 'MISSING ✗'}             ║`);
       console.log('╚══════════════════════════════════════╝');
       console.log('');
 
